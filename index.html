@@ -1010,7 +1010,12 @@
     var uploads = [];
     function startLargeUpload(i, img, size) {
       var tex = allocLargeTex(size);
-      var rows = size === 4096 ? 128 : 256;
+      /* 256 rows per strip at any size: a 4096 texture is fully uploaded in
+         ~16 frames (~0.13 s at 120 Hz) instead of ~32, so a version that
+         finishes downloading while the dive is moving reaches the screen
+         before the view has moved on — the old 128-row strips left the
+         low-res texture on screen noticeably longer during motion. */
+      var rows = 256;
       var cv = document.createElement("canvas");
       cv.width = size; cv.height = rows;
       uploads.push({ i: i, img: img, size: size, tex: tex, row: 0, rows: rows, cv: cv, cx: cv.getContext("2d") });
@@ -1029,9 +1034,16 @@
           job.row += rows;
         }
         if (job.row >= job.size) {
+          var p = P[job.i];
+          if (p.sharpSize > job.size) {
+            /* a better version of this picture landed while this one was
+               still uploading — never downgrade the texture on screen */
+            if (job.size === 4096 && pool4096.length < 5) pool4096.push(job.tex); else gl.deleteTexture(job.tex);
+            uploads.splice(u, 1);
+            continue;
+          }
           gl.bindTexture(gl.TEXTURE_2D, job.tex);
           gl.generateMipmap(gl.TEXTURE_2D);
-          var p = P[job.i];
           if (p.tSharp && p.tSharp !== job.tex) releaseSharp(job.i);
           p.tSharp = job.tex; p.sharpSize = job.size;
           if (!p.imgBest || job.size > (p.imgBest.naturalWidth || 0)) p.imgBest = job.img;
@@ -1129,7 +1141,7 @@
         /* a finished download is never thrown away for being "too far
            behind": the release pass below frees distant textures in an
            orderly way, and re-downloading 4096 px costs far more. */
-        if (t === 1024) { if (gl) { if (P[idx].tSharp) releaseSharp(idx); P[idx].tSharp = uploadFull(im); P[idx].sharpSize = 1024; } }
+        if (t === 1024) { if (gl && P[idx].sharpSize < 1024) { if (P[idx].tSharp) releaseSharp(idx); P[idx].tSharp = uploadFull(im); P[idx].sharpSize = 1024; } }
         else if (gl) startLargeUpload(idx, im, t);
         if (!P[idx].imgBest || (P[idx].imgBest.naturalWidth || 0) < t) P[idx].imgBest = im;
       };
@@ -1145,39 +1157,74 @@
         sharpTries = {};
         for (var ri = 0; ri < N; ri++) { releaseSharp(ri); cancelUploadsFor(ri); }
       }
-      var dir = driftDir >= 0 ? 1 : -1;
+      /* direction of travel: the live velocity while the dive is actually
+         moving, the drift direction once it settles */
+      var dir = Math.abs(vel) > 0.05 ? (vel > 0 ? 1 : -1) : (driftDir >= 0 ? 1 : -1);
+      /* how far ahead of the view the sharp window reaches: it grows with
+         speed, so the pictures the dive is about to reach are already sharp
+         when they arrive on screen instead of catching up afterwards */
+      var speed = Math.abs(vel);
+      var ahead = Math.max(3, Math.min(10, 3 + Math.ceil(speed * 3)));
       /* drop 1024s beyond thirteen away */
       for (var di = 0; di < N; di++) {
         if (P[di].t1024 && Math.abs(ringDist(di, k)) > 13) { gl.deleteTexture(P[di].t1024); P[di].t1024 = null; }
       }
-      /* release sharp beyond range (3 away, 6 for 2048 tier) */
-      var keepSharp = tier === 2048 ? 6 : 3;
+      /* release sharp outside the kept window: `ahead` pictures in the
+         direction of travel, a few behind (3, or 6 on the 2048 tier). The
+         old symmetric 3-picture window threw away exactly the textures the
+         predictive downloads had just fetched, so the view kept falling
+         back to the soft versions while it moved. */
+      var keepBehind = tier === 2048 ? 6 : 3;
       for (var si = 0; si < N; si++) {
-        if (P[si].tSharp && Math.abs(ringDist(si, k)) > keepSharp) releaseSharp(si);
+        if (!P[si].tSharp) continue;
+        var sd = ringDist(si, k) * dir; /* > 0: ahead of the view */
+        if (sd > ahead || sd < -keepBehind) releaseSharp(si);
       }
+      /* free the slots of downloads the dive has left behind: one that is
+         now well behind the view (or far beyond the prefetch window) is
+         competing for the connection with the picture actually on screen.
+         Aborting it is not counted as a failed attempt — it is retried
+         when the ring brings it back into the window. Downloads that are
+         merely a picture or two behind are left to finish: re-downloading
+         4096 px costs far more than letting them land. */
+      Object.keys(sharpLoading).forEach(function (key) {
+        var idx = +key, rec = sharpLoading[idx];
+        if (!rec) return;
+        var sd = ringDist(idx, k) * dir;
+        if (sd < -2 || sd > ahead + 3) {
+          rec.im.onload = null; rec.im.onerror = null; rec.im.src = "";
+          delete sharpLoading[idx];
+        }
+      });
       /* watchdog: a sharp download that hangs (dropped connection, stalled
          proxy) must not hold its slot forever — free it and retry, up to
-         three attempts per picture at this tier. Downloads are never
-         aborted just for falling behind while the visitor scrolls: that
-         threw away megabytes and kept the view on the 512 px versions. */
+         three attempts per picture at this tier. 30 s, not 15: on a slow
+         connection a 4096 px file can legitimately take longer than 15 s,
+         and the old limit killed healthy downloads three times and then
+         blacklisted the picture for the whole session — it stayed soft
+         forever, no matter how long the visitor looked at it. */
       var nowMs = performance.now();
       Object.keys(sharpLoading).forEach(function (key) {
         var idx = +key, rec = sharpLoading[idx];
-        if (rec && nowMs - rec.since > 15000) {
+        if (rec && nowMs - rec.since > 30000) {
           rec.im.onload = null; rec.im.onerror = null; rec.im.src = "";
           delete sharpLoading[idx];
           sharpTries[idx] = (sharpTries[idx] || 0) + 1;
         }
       });
+      /* the picture on screen is never blacklisted: when a picture becomes
+         the one filling the screen, its failed attempts are forgiven, so
+         its sharp version is always retried until it lands */
+      if (sharpTries[k]) delete sharpTries[k];
       if (loading1024 >= 0 && nowMs - loading1024Since > 15000) loading1024 = -1;
       /* 1024 window: nine ahead, five behind — one at a time, nearest first */
       if (loading1024 < 0) {
         var best = -1, bestScore = 1e9;
         for (var ci = 0; ci < N; ci++) {
           if (P[ci].t1024) continue;
-          var ahead = mod33(ci - k), behind = mod33(k - ci);
-          if (ahead > 9 && behind > 5) continue;
-          var score = Math.min(ahead, behind) + (behind < ahead ? 0.5 : 0);
+          var fwd = mod33(ci - k), bwd = mod33(k - ci);
+          if (fwd > 9 && bwd > 5) continue;
+          var score = Math.min(fwd, bwd) + (bwd < fwd ? 0.5 : 0);
           if (score < bestScore) { bestScore = score; best = ci; }
         }
         if (best >= 0) {
@@ -1192,27 +1239,47 @@
           })(best);
         }
       }
-      /* sharp: the on-screen picture comes first and gets the connection
-         to itself until its sharp version lands — splitting the pipe three
-         ways meant the picture actually on screen stayed at 512 px for
-         seconds. Then the next three in the direction of travel and one
-         behind, at most three downloads at once (one while the loader is
-         still up, so the small 512 px preload is not starved). No new
-         sharp downloads are started while moving faster than 1.4/s. */
-      if (Math.abs(vel) <= 1.4) {
-        var inflight = Object.keys(sharpLoading).length;
-        var cap = loaderDone ? 3 : 1;
-        var want = [k, mod33(k + dir), mod33(k + 2 * dir), mod33(k + 3 * dir), mod33(k - dir)];
-        for (var wi2 = 0; wi2 < want.length && inflight < cap; wi2++) {
-          var widx = want[wi2];
-          if (P[widx].tSharp && P[widx].sharpSize === tier) continue;
-          if (sharpLoading[widx]) continue;
-          if ((sharpTries[widx] || 0) >= 3) continue;
-          if (uploads.some(function (j) { return j.i === widx; })) continue;
-          startSharp(widx, tier);
-          inflight++;
-          if (widx === k) break; /* full pipe for the visible picture this round */
-        }
+      /* sharp downloads run at EVERY speed, fastest dive included. The old
+         rule — start no sharp download while |vel| > 1.4 pictures/s — is
+         what made the picture go pixelated exactly while it moved: the
+         whole time the visitor scrolled or dragged, the view rode on the
+         512/1024 px versions, and the sharp ones only began loading once
+         the dive slowed down, arriving after it stopped.
+         The queue is ordered so the connection is spent where the eye is:
+         1) the picture filling the screen, straight to the full sharp
+            tier — it is the layer being magnified (up to 2x as f goes to
+            1), so it is the one that must never be a stretched 512/1024;
+         2) the rest of the visible window (next three in the direction
+            of travel, one behind) up to 2048 px — those layers are drawn
+            at half size or less, so 2048 already reads sharp, and a 2048
+            file is about a quarter the bytes of the 4096, so it lands
+            fast, before the picture enlarges into the full frame;
+         3) that window upgraded to the full sharp tier;
+         4) the road ahead: pictures up to `ahead` in the direction of
+            travel at 2048 px, prefetched while the dive is moving so the
+            next pictures are sharp before they reach the screen.
+         Three downloads run at once, four while the dive is moving (one
+         while the loader is still up, so the small 512 px preload is not
+         starved), nearest first; a picture already at or above its target
+         size is skipped, and the picture on screen is exempt from the
+         three-strikes rule (see the watchdog above). */
+      var midTier = Math.min(tier, 2048);
+      var jobs = [[k, tier]];
+      var near = [mod33(k + dir), mod33(k + 2 * dir), mod33(k + 3 * dir), mod33(k - dir)];
+      var ji;
+      for (ji = 0; ji < near.length; ji++) jobs.push([near[ji], midTier]);
+      if (tier > midTier) for (ji = 0; ji < near.length; ji++) jobs.push([near[ji], tier]);
+      for (var ad = 4; ad <= ahead; ad++) jobs.push([mod33(k + ad * dir), midTier]);
+      var inflight = Object.keys(sharpLoading).length;
+      var cap = loaderDone ? (speed > 0.3 ? 4 : 3) : 1;
+      for (var wi2 = 0; wi2 < jobs.length && inflight < cap; wi2++) {
+        var widx = jobs[wi2][0], wtarget = jobs[wi2][1];
+        if (P[widx].sharpSize >= wtarget) continue;
+        if (sharpLoading[widx]) continue;
+        if ((sharpTries[widx] || 0) >= 3) continue;
+        if (uploads.some(function (j) { return j.i === widx; })) continue;
+        startSharp(widx, wtarget);
+        inflight++;
       }
     }
 
@@ -1387,7 +1454,10 @@
         }
         var mixv = 1;
         if (p.prevTex) {
-          mixv = Math.min(1, (now - p.fadeT0) / 450);
+          /* 260 ms, not 450: while the dive moves, upgrades land one after
+             another, and a long crossfade keeps the view perpetually
+             blended with the soft version it is replacing */
+          mixv = Math.min(1, (now - p.fadeT0) / 260);
           if (mixv >= 1) {
             if (p.prevTex !== p.t512 && p.prevTex !== p.t1024 && p.prevTex !== p.tSharp) gl.deleteTexture(p.prevTex);
             p.prevTex = null; p.prevSize = 0; mixv = 1;
@@ -1432,11 +1502,18 @@
 
     var lastNow = performance.now();
     var lastH = -1;
+    var lastSchedK = -1;
     function frame(now) {
       requestAnimationFrame(frame);
       var dtMs = now - lastNow; lastNow = now;
       var dt = Math.min(0.05, Math.max(0.0005, dtMs / 1000));
       if (gl) processUploads(dtMs);
+      /* the 400 ms scheduler interval lags more than a whole picture
+         behind at dive speeds — re-run it the moment the view crosses
+         into a new picture, so the sharp window is always centred on
+         what is actually on screen */
+      var schedK = mod33(Math.floor(T));
+      if (schedK !== lastSchedK) { lastSchedK = schedK; schedulerTick(); }
       if (started) {
         var drift = (paused || reducedMotion) ? 0 : 0.085 * driftDir;
         var rate;
