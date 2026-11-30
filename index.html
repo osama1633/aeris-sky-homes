@@ -1,0 +1,1427 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="icon" href="data:," />
+    <title>AERIS Sky Homes</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Poppins:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      html, body { min-height: 100%; }
+      body {
+        margin: 0;
+        overflow-x: hidden;
+        background: #0d1420;
+        font-family: "Poppins", system-ui, sans-serif;
+        color: #fff;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body.dragging { cursor: grabbing; }
+      /* ---------- hero: the endless dive (first viewport) ---------- */
+      .hero {
+        position: relative;
+        height: 100vh; height: 100svh;
+        overflow: hidden;
+        background: #0d1420;
+        cursor: grab;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      #gl {
+        position: absolute; inset: 0;
+        width: 100%; height: 100%;
+        display: block;
+        touch-action: none;
+      }
+      /* legibility shades */
+      .shades {
+        position: absolute; inset: 0; pointer-events: none; z-index: 2;
+        background:
+          linear-gradient(to bottom, rgba(8,14,26,.42) 0%, rgba(8,14,26,0) 24%),
+          linear-gradient(to top, rgba(6,10,20,.6) 0%, rgba(6,10,20,0) 44%);
+      }
+      /* ---------- header / nav ---------- */
+      header { position: absolute; top: 0; left: 0; right: 0; z-index: 10; pointer-events: none; }
+      nav {
+        display: flex; justify-content: space-between; align-items: flex-start;
+        padding: 30px 6.5vw 0;
+      }
+      .nav-side { display: flex; gap: clamp(18px, 3vw, 52px); pointer-events: auto; }
+      .nav-side a {
+        color: #fff; text-decoration: none;
+        font-size: 13px; font-weight: 500; line-height: 1.4;
+        padding: 8px 0 6px; position: relative; display: inline-block; min-height: 32px;
+      }
+      .nav-side a::after {
+        content: ""; position: absolute; left: 0; bottom: 0;
+        width: 100%; height: 1px; background: #fff;
+        transform: scaleX(0); transform-origin: right center;
+        transition: transform .5s ease;
+      }
+      .nav-side a:hover::after { transform: scaleX(1); transform-origin: left center; }
+      .wordmark {
+        position: absolute; top: 24px; left: 0; right: 0;
+        text-align: center; pointer-events: none;
+      }
+      .wordmark .brand {
+        font-family: "Marcellus", serif; font-weight: 400;
+        font-size: clamp(30px, 3.1vw, 46px);
+        letter-spacing: .2em; padding-left: .2em; line-height: 1.1;
+      }
+      .wordmark .sub {
+        font-size: 10px; font-weight: 600;
+        letter-spacing: .42em; padding-left: .42em; margin-top: 5px;
+      }
+      /* ---------- headline ---------- */
+      .headline-block {
+        position: absolute; z-index: 10;
+        left: 4.2vw; bottom: clamp(26px, 5.4vh, 56px);
+        pointer-events: none; max-width: 62vw;
+      }
+      .chapter-row { display: flex; align-items: center; gap: 14px; }
+      .chapter-row .hairline { width: 28px; height: 1px; background: #fff; flex: none; }
+      .chapter-label {
+        font-size: 12px; font-weight: 600; text-transform: uppercase;
+        letter-spacing: .28em; transition: opacity .35s ease;
+      }
+      .headline {
+        margin-top: 14px;
+        font-size: clamp(44px, 6.1vw, 104px);
+        font-weight: 700; line-height: .98; letter-spacing: -.035em;
+        text-shadow: 0 2px 30px rgba(0,0,0,.22);
+      }
+      .hl-mask { overflow: hidden; }
+      .hl-line { display: block; transform: translateY(0); transition: transform .8s cubic-bezier(.77,0,.18,1); }
+      .hl-line.d2 { transition-delay: .06s; }
+      .headline-block.is-out .hl-line { transform: translateY(-112%); }
+      .headline-block.is-out .chapter-label { opacity: 0; }
+      .headline-block.is-prep .hl-line { transition: none; transform: translateY(112%); }
+      .headline-block.is-in .hl-line { transform: translateY(0); }
+      /* ---------- cards ---------- */
+      .cards {
+        position: absolute; z-index: 10;
+        right: 4.2vw; bottom: clamp(26px, 5.4vh, 56px);
+        display: flex; gap: 16px; align-items: stretch;
+      }
+      .card {
+        background: #fff; color: #121418; border-radius: 20px;
+        box-shadow: 0 20px 50px -18px rgba(0,0,0,.45);
+        transition: transform .35s ease;
+      }
+      .card:hover { transform: translateY(-4px); }
+      .card-next {
+        min-width: 270px; position: relative; cursor: pointer;
+        display: flex; align-items: center; gap: 14px; padding: 14px;
+      }
+      .card-next img {
+        width: 96px; height: 74px; object-fit: cover;
+        border-radius: 13px; display: block; flex: none; background: #dfe3e8;
+      }
+      .next-text { transition: opacity .18s ease; min-width: 0; }
+      .next-text.swap { opacity: 0; }
+      .next-kicker { font-size: 10px; font-weight: 600; letter-spacing: .22em; color: #9aa1ad; }
+      .next-title { font-size: 15px; font-weight: 600; margin-top: 3px; white-space: nowrap; }
+      .next-line { font-size: 11px; color: #6b7280; margin-top: 2px; white-space: nowrap; }
+      .arrow-btn {
+        position: absolute; top: 12px; right: 12px;
+        width: 24px; height: 24px; border-radius: 50%;
+        background: #121418; color: #fff;
+        display: flex; align-items: center; justify-content: center;
+        transition: transform .3s ease;
+      }
+      .card-next:hover .arrow-btn { transform: translateX(3px); }
+      .card-height {
+        padding: 14px 22px; display: flex; flex-direction: column; justify-content: center;
+      }
+      .h-value { font-size: 34px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .h-value .h-unit { font-size: 15px; font-weight: 500; margin-left: 3px; }
+      .h-sub { font-size: 12px; color: #8b93a1; margin-top: 5px; white-space: nowrap; }
+      /* ---------- ruler ---------- */
+      .ruler { position: absolute; z-index: 10; right: 2.1vw; top: 18vh; height: 52vh; width: 64px; pointer-events: none; }
+      .ruler-line { position: absolute; right: 10px; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,.55); }
+      .tick { position: absolute; right: 11px; width: 6px; height: 1px; background: rgba(255,255,255,.55); }
+      .tick.major { width: 12px; }
+      .tick-label {
+        position: absolute; right: 30px; transform: translateY(50%);
+        font-size: 10px; font-weight: 500; color: rgba(255,255,255,.85); white-space: nowrap;
+      }
+      .ruler-dot {
+        position: absolute; right: 5px; width: 11px; height: 11px; border-radius: 50%;
+        background: #fff; box-shadow: 0 0 14px 5px rgba(255,196,120,.55);
+      }
+      /* ---------- scroll hint ---------- */
+      .scroll-hint {
+        position: absolute; z-index: 11; left: 0; right: 0; bottom: 30px;
+        display: flex; flex-direction: column; align-items: center; gap: 11px;
+        pointer-events: none; background: none; border: 0; color: #fff;
+        font-family: inherit; transition: opacity .6s ease;
+      }
+      .scroll-hint .down-link { pointer-events: auto; cursor: pointer;
+        font-family: "IBM Plex Sans Arabic", "Poppins", sans-serif;
+        font-size: 13px; font-weight: 600; color: #e9c88f; letter-spacing: 0;
+        border-bottom: 1px solid rgba(233,200,143,.55); padding-bottom: 3px;
+      }
+      .scroll-hint.gone { opacity: 1; }
+      .scroll-hint.gone .mouse, .scroll-hint.gone .hint-text { opacity: 0; transition: opacity .6s ease; }
+      .mouse {
+        width: 22px; height: 34px; border: 1.5px solid rgba(255,255,255,.85);
+        border-radius: 12px; position: relative;
+      }
+      .mouse .dot {
+        position: absolute; left: 50%; top: 6px; width: 3px; height: 3px; margin-left: -1.5px;
+        border-radius: 50%; background: #fff;
+        animation: drop 1.6s ease-in-out infinite;
+      }
+      @keyframes drop {
+        0% { transform: translateY(0); opacity: 1; }
+        55% { transform: translateY(12px); opacity: 0; }
+        100% { transform: translateY(0); opacity: 0; }
+      }
+      .hint-text { font-size: 11px; font-weight: 600; letter-spacing: .3em; padding-left: .3em; }
+      /* ---------- loader ---------- */
+      .loader {
+        position: fixed; inset: 0; z-index: 50; background: #0d1420;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px;
+        transition: opacity 1s ease;
+      }
+      .loader.done { opacity: 0; pointer-events: none; }
+      .loader .brand { font-family: "Marcellus", serif; font-size: 40px; letter-spacing: .2em; padding-left: .2em; }
+      .loader .bar { width: 160px; height: 1px; background: rgba(255,255,255,.18); }
+      .loader .bar i { display: block; height: 100%; width: 0%; background: #fff; transition: width .3s ease; }
+      /* ---------- entrance ---------- */
+      .ui { opacity: 0; transform: translateY(16px); }
+      body.ready .ui {
+        opacity: 1; transform: translateY(0);
+        transition: opacity .9s cubic-bezier(.16,1,.3,1), transform .9s cubic-bezier(.16,1,.3,1);
+      }
+      body.ready .dly-1 { transition-delay: .15s; }
+      body.ready .dly-2 { transition-delay: .3s; }
+      body.ready .dly-3 { transition-delay: .45s; }
+      body.ready .dly-4 { transition-delay: .6s; }
+      .wordmark.ui, .scroll-hint.ui { transform: translateY(16px); }
+      body.ready .wordmark.ui, body.ready .scroll-hint.ui { transform: translateY(0); }
+      /* ---------- below the dive: full page sections ---------- */
+      .below {
+        position: relative; z-index: 5;
+        background: #0d1420; color: #fff;
+        direction: rtl;
+        font-family: "IBM Plex Sans Arabic", "Poppins", system-ui, sans-serif;
+      }
+      .subnav {
+        position: sticky; top: 0; z-index: 30;
+        display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+        padding: 14px 6.5vw;
+        background: rgba(10,17,29,.94);
+        border-bottom: 1px solid rgba(233,200,143,.22);
+      }
+      .subnav .brand-mini {
+        font-family: "Marcellus", serif; font-size: 19px; letter-spacing: .2em;
+        color: #fff; text-decoration: none; direction: ltr;
+      }
+      .subnav .links { display: flex; gap: clamp(16px, 3vw, 40px); flex-wrap: wrap; }
+      .subnav .links a {
+        color: rgba(255,255,255,.82); text-decoration: none;
+        font-size: 14px; font-weight: 600; padding: 6px 2px;
+        border-bottom: 1px solid transparent; transition: color .3s ease, border-color .3s ease;
+      }
+      .subnav .links a:hover { color: #e9c88f; border-bottom-color: #e9c88f; }
+      .page-section { padding: clamp(64px, 9vw, 110px) 6.5vw; scroll-margin-top: 70px; }
+      .page-section.alt { background: #0a111d; }
+      .page-section.warm { background: linear-gradient(to bottom, #0d1420 0%, #101a2c 55%, #0d1420 100%); }
+      .sec-head { max-width: 720px; margin-bottom: clamp(30px, 4.5vw, 52px); }
+      .sec-kicker {
+        display: flex; align-items: center; gap: 14px;
+        font-family: "Poppins", sans-serif; direction: ltr; text-align: left;
+        font-size: 11px; font-weight: 600; letter-spacing: .3em; text-transform: uppercase; color: #e9c88f;
+      }
+      .sec-kicker::before { content: ""; width: 28px; height: 1px; background: #e9c88f; flex: none; }
+      .sec-title { font-size: clamp(36px, 4.6vw, 60px); font-weight: 700; line-height: 1.15; margin: 16px 0 12px; }
+      .sec-lede { font-size: clamp(15px, 1.6vw, 18px); line-height: 1.9; color: #aeb8c6; margin: 0; }
+      /* stats strip */
+      .stats {
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+        background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.09);
+        border-radius: 20px; overflow: hidden; margin-bottom: clamp(36px, 5vw, 60px);
+      }
+      .stat { background: #111c2f; padding: 26px 20px; text-align: center; }
+      .stat b { display: block; font-family: "Poppins", sans-serif; font-size: clamp(28px, 3.4vw, 42px); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+      .stat b i { font-style: normal; font-size: .45em; font-weight: 500; color: #e9c88f; }
+      .stat span { display: block; margin-top: 9px; font-size: 13px; color: #8b93a1; }
+      /* residence cards */
+      .res-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+      .res-card {
+        background: #131e31; border: 1px solid rgba(255,255,255,.08);
+        border-radius: 20px; overflow: hidden;
+        transition: transform .35s ease, border-color .35s ease;
+      }
+      .res-card:hover { transform: translateY(-4px); border-color: rgba(233,200,143,.45); }
+      .res-card.featured { grid-column: 1 / -1; display: grid; grid-template-columns: 1.25fr 1fr; }
+      .res-card img { width: 100%; height: 250px; object-fit: cover; display: block; background: #1a2740; }
+      .res-card.featured img { height: 100%; min-height: 320px; }
+      .res-body { padding: 24px 26px 26px; }
+      .res-tag { font-family: "Poppins", sans-serif; direction: ltr; text-align: right; font-size: 10px; font-weight: 600; letter-spacing: .24em; color: #e9c88f; text-transform: uppercase; }
+      .res-name { font-size: 24px; font-weight: 700; margin: 8px 0 4px; }
+      .res-name-en { font-family: "Poppins", sans-serif; font-size: 12px; font-weight: 500; letter-spacing: .08em; color: #8b93a1; }
+      .res-desc { font-size: 14px; line-height: 1.85; color: #aeb8c6; margin: 12px 0 0; }
+      .res-specs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; padding: 0; list-style: none; }
+      .res-specs li {
+        font-size: 12.5px; font-weight: 500; color: #e8ecf2;
+        background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.09);
+        padding: 7px 13px; border-radius: 999px;
+      }
+      /* amenities */
+      .amen-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+      .amen {
+        background: #131e31; border: 1px solid rgba(255,255,255,.08);
+        border-radius: 20px; padding: 28px 26px;
+        transition: transform .35s ease, border-color .35s ease;
+      }
+      .amen:hover { transform: translateY(-4px); border-color: rgba(233,200,143,.45); }
+      .amen .icon {
+        width: 52px; height: 52px; border-radius: 14px;
+        background: rgba(233,200,143,.12); border: 1px solid rgba(233,200,143,.3);
+        display: flex; align-items: center; justify-content: center; color: #e9c88f;
+      }
+      .amen h3 { font-size: 19px; font-weight: 700; margin: 18px 0 2px; }
+      .amen .en { font-family: "Poppins", sans-serif; font-size: 11px; font-weight: 500; letter-spacing: .14em; color: #8b93a1; text-transform: uppercase; }
+      .amen p { font-size: 14px; line-height: 1.85; color: #aeb8c6; margin: 10px 0 0; }
+      /* gallery */
+      .gal-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+      .gal-grid figure { margin: 0; border-radius: 16px; overflow: hidden; position: relative; background: #1a2740; }
+      .gal-grid figure.wide { grid-column: span 2; }
+      .gal-grid img { width: 100%; height: 240px; object-fit: cover; display: block; transition: transform .6s ease; }
+      .gal-grid figure:hover img { transform: scale(1.04); }
+      .gal-grid figcaption {
+        position: absolute; inset-inline: 0; bottom: 0; padding: 26px 16px 12px;
+        background: linear-gradient(to top, rgba(6,10,20,.78), rgba(6,10,20,0));
+        font-size: 13.5px; font-weight: 600; color: #fff;
+      }
+      .gal-grid figcaption small { display: block; font-family: "Poppins", sans-serif; font-size: 10px; font-weight: 500; letter-spacing: .16em; color: #e9c88f; text-transform: uppercase; margin-top: 2px; }
+      /* contact */
+      .contact-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 22px; align-items: start; }
+      .info-card {
+        background: #fff; color: #121418; border-radius: 20px;
+        box-shadow: 0 20px 50px -18px rgba(0,0,0,.45); padding: 30px 30px 12px;
+      }
+      .info-row { display: flex; gap: 16px; padding: 14px 0 18px; border-bottom: 1px solid #eceef1; }
+      .info-row:last-child { border-bottom: 0; }
+      .info-row .ic {
+        width: 42px; height: 42px; flex: none; border-radius: 50%;
+        background: #121418; color: #e9c88f;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .info-row b { display: block; font-size: 15px; font-weight: 700; }
+      .info-row span { display: block; font-size: 13.5px; color: #6b7280; margin-top: 3px; line-height: 1.7; }
+      .info-row a { color: #121418; text-decoration: none; }
+      .info-row a:hover { text-decoration: underline; }
+      .form-card {
+        background: #131e31; border: 1px solid rgba(255,255,255,.09);
+        border-radius: 20px; padding: 30px;
+      }
+      .form-card h3 { font-size: 20px; font-weight: 700; margin: 0 0 6px; }
+      .form-card > p { font-size: 13.5px; color: #8b93a1; line-height: 1.8; margin: 0 0 20px; }
+      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      .field { display: flex; flex-direction: column; gap: 7px; }
+      .field.full { grid-column: 1 / -1; }
+      .field label { font-size: 13px; font-weight: 600; color: #e8ecf2; }
+      .field input, .field select, .field textarea {
+        font-family: inherit; font-size: 14.5px; color: #fff;
+        background: #0d1728; border: 1px solid rgba(255,255,255,.15);
+        border-radius: 12px; padding: 13px 15px; width: 100%;
+      }
+      .field textarea { min-height: 110px; resize: vertical; }
+      .field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid rgba(233,200,143,.65); outline-offset: 1px; }
+      .field select option { color: #121418; }
+      .send-btn {
+        margin-top: 20px; width: 100%;
+        font-family: inherit; font-size: 16px; font-weight: 700;
+        background: #e9c88f; color: #121418; border: 0; border-radius: 999px;
+        padding: 15px 24px; cursor: pointer; transition: transform .3s ease, background .3s ease;
+      }
+      .send-btn:hover { transform: translateY(-2px); background: #f2d49c; }
+      .form-note { font-size: 12px; color: #8b93a1; text-align: center; margin: 12px 0 0; }
+      /* footer */
+      .site-footer {
+        border-top: 1px solid rgba(255,255,255,.09);
+        padding: 54px 6.5vw 40px; text-align: center; background: #0a111d;
+      }
+      .site-footer .brand { font-family: "Marcellus", serif; font-size: 32px; letter-spacing: .2em; padding-left: .2em; direction: ltr; }
+      .site-footer .sub { font-family: "Poppins", sans-serif; font-size: 9px; font-weight: 600; letter-spacing: .42em; padding-left: .42em; margin-top: 5px; color: #8b93a1; direction: ltr; }
+      .site-footer nav { display: flex; justify-content: center; gap: clamp(18px, 3vw, 42px); flex-wrap: wrap; margin: 26px 0 20px; padding: 0; }
+      .site-footer nav a { color: rgba(255,255,255,.8); text-decoration: none; font-size: 14px; font-weight: 600; }
+      .site-footer nav a:hover { color: #e9c88f; }
+      .site-footer p { font-size: 12.5px; color: #68727f; margin: 0; }
+      @media (max-width: 980px) {
+        .amen-grid { grid-template-columns: repeat(2, 1fr); }
+        .gal-grid { grid-template-columns: repeat(2, 1fr); }
+        .stats { grid-template-columns: repeat(2, 1fr); }
+      }
+      @media (max-width: 760px) {
+        .res-grid, .contact-grid { grid-template-columns: 1fr; }
+        .res-card.featured { grid-template-columns: 1fr; }
+        .res-card.featured img { min-height: 0; height: 240px; }
+        .amen-grid { grid-template-columns: 1fr; }
+        .form-grid { grid-template-columns: 1fr; }
+        .gal-grid figure.wide { grid-column: span 2; }
+        .page-section { padding: 56px 20px; }
+        .subnav { padding: 12px 20px; }
+        .site-footer { padding: 44px 20px 34px; }
+      }
+      /* ---------- small screens ---------- */
+      @media (max-width: 980px) {
+        .scroll-hint .mouse, .scroll-hint .hint-text { display: none; }
+        .scroll-hint { bottom: 108px; }
+        .scroll-hint .down-link {
+          background: rgba(10,17,29,.72); padding: 9px 16px; border-radius: 999px;
+          border: 1px solid rgba(233,200,143,.5);
+        }
+      }
+      @media (max-width: 760px) {
+        .nav-side, .ruler { display: none; }
+        nav { padding: 22px 20px 0; }
+        .wordmark { top: 18px; }
+        .headline-block { left: 20px; right: 20px; bottom: 150px; max-width: none; }
+        .headline { font-size: 12vw; }
+        .cards { left: 20px; right: 20px; bottom: 20px; gap: 10px; }
+        .card { flex: 1 1 0; min-width: 0; }
+        .card-next { min-width: 0; padding: 10px; gap: 10px; }
+        .card-next img { width: 64px; height: 52px; border-radius: 10px; }
+        .arrow-btn { display: none; }
+        .next-title, .next-line { overflow: hidden; text-overflow: ellipsis; }
+        .card-height { padding: 10px 14px; }
+        .h-value { font-size: 26px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .mouse .dot { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+   <section class="hero" id="top">
+    <canvas id="gl" aria-label="AERIS Sky Homes — an endless dive through the tower, the hills, the villa and the shore"></canvas>
+    <div class="shades"></div>
+
+    <header>
+      <nav>
+        <div class="nav-side ui dly-1">
+          <a href="#residences">Find Your Sky</a>
+          <a href="#contact">Get in Touch</a>
+        </div>
+        <div class="nav-side ui dly-1">
+          <a href="#gallery">Global Residences</a>
+          <a href="#amenities">View Projects</a>
+        </div>
+      </nav>
+      <div class="wordmark ui dly-1">
+        <div class="brand">AERIS</div>
+        <div class="sub">SKY HOMES</div>
+      </div>
+    </header>
+
+    <section class="headline-block ui dly-2" id="headlineBlock">
+      <div class="chapter-row">
+        <span class="hairline"></span>
+        <span class="chapter-label" id="chapterLabel">01 · The Tower</span>
+      </div>
+      <h1 class="headline">
+        <span class="hl-mask"><span class="hl-line" id="hlLine1">Fall Into</span></span>
+        <span class="hl-mask"><span class="hl-line d2" id="hlLine2">the Sky</span></span>
+      </h1>
+    </section>
+
+    <div class="cards ui dly-3">
+      <div class="card card-next" id="nextCard" role="button" tabindex="0" aria-label="Dive to the next view">
+        <img id="nextThumb" alt="" />
+        <div class="next-text" id="nextText">
+          <div class="next-kicker">NEXT</div>
+          <div class="next-title" id="nextTitle">Infinity Pool</div>
+          <div class="next-line" id="nextLine">Heated, 25 m, level 52</div>
+        </div>
+        <span class="arrow-btn" aria-hidden="true">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M4 12h15M13 5l7 7-7 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+      </div>
+      <div class="card card-height">
+        <div class="h-value"><span id="hNum">234</span><span class="h-unit">m</span></div>
+        <div class="h-sub">above sea level</div>
+      </div>
+    </div>
+
+    <div class="ruler ui dly-4" id="ruler" aria-hidden="true">
+      <div class="ruler-line"></div>
+      <div class="ruler-dot" id="rulerDot" style="bottom: calc(97.5% - 5.5px);"></div>
+    </div>
+
+    <button type="button" class="scroll-hint ui dly-4" id="scrollHint" aria-label="انزل إلى أقسام الصفحة: السكن والمرافق والمعرض والتواصل">
+      <span class="mouse"><span class="dot"></span></span>
+      <span class="hint-text">SCROLL TO DIVE IN</span>
+      <span class="down-link">أو انزل لاستكشاف كل الأقسام ↓</span>
+    </button>
+   </section>
+
+    <div class="loader" id="loader">
+      <div class="brand">AERIS</div>
+      <div class="bar"><i id="loadFill"></i></div>
+    </div>
+
+   <main class="below">
+    <div class="subnav">
+      <a class="brand-mini" href="#top">AERIS</a>
+      <div class="links">
+        <a href="#residences">السكن</a>
+        <a href="#amenities">المرافق</a>
+        <a href="#gallery">المعرض</a>
+        <a href="#contact">التواصل</a>
+      </div>
+    </div>
+
+    <!-- ===== السكن ===== -->
+    <section class="page-section" id="residences">
+      <div class="sec-head">
+        <div class="sec-kicker">01 · The Residences</div>
+        <h2 class="sec-title">السكن</h2>
+        <p class="sec-lede">من بنتهاوس التاج على قمة البرج، إلى فيلا التلال بين الكروم، وجناح الماء على سطح البحر — كل سكن في AERIS مصمم حول الضوء الذهبي والإطلالة التي لا تنتهي.</p>
+      </div>
+
+      <div class="stats" aria-label="أرقام المشروع">
+        <div class="stat"><b>52</b><span>طابقًا في برج AERIS</span></div>
+        <div class="stat"><b>234 <i>m</i></b><span>ارتفاع تراس التاج عن البحر</span></div>
+        <div class="stat"><b>25 <i>m</i></b><span>طول المسبح اللامتناهي</span></div>
+        <div class="stat"><b>33</b><span>مشهدًا في جولة الغوص بالأعلى</span></div>
+      </div>
+
+      <div class="res-grid">
+        <article class="res-card featured">
+          <img loading="lazy" alt="صالة السماء في البنتهاوس — أرائك كريمية ونوافذ على المدينة وقت الغروب" src="https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261127_103401_c60a4fd1-b56c-4e70-b4ec-8f8d10eb5e78.6ba8af55c6b59d1142294bddb1b26efc7ab3b08b08db4339f8a65038553bf88e.png&amp;w=1024&amp;q=80" />
+          <div class="res-body">
+            <div class="res-tag">Level 52 · Penthouse</div>
+            <h3 class="res-name">بنتهاوس التاج</h3>
+            <div class="res-name-en">THE CROWN PENTHOUSE</div>
+            <p class="res-desc">السكن الرئيسي في قمة البرج: صالة سماء بإطلالة مزدوجة، قاعة طعام تتسع لاثني عشر ضيفًا، معرض فني خاص، ومكتبة بخشب الجوز من الأرض إلى السقف — وكل ذلك على ارتفاع ٢١٢ مترًا.</p>
+            <ul class="res-specs">
+              <li>الطابق ٥٢</li><li>صالة سماء مزدوجة الإطلالة</li><li>قاعة طعام لـ ١٢ ضيفًا</li><li>مكتبة خاصة</li><li>تراس ومسبح خاص</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="res-card">
+          <img loading="lazy" alt="الجناح الرئيسي — ألواح خشب الجوز وسرير منخفض وشرفة مفتوحة على الوادي" src="https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261127_103307_a41621af-980c-4180-9232-e2fd9e3119e0.ed3c1bda28948abd99586c0602520bb8ad8cb91ae00aa2bba1f0ee631ba086dd.png&amp;w=1024&amp;q=80" />
+          <div class="res-body">
+            <div class="res-tag">Sky Homes</div>
+            <h3 class="res-name">أجنحة السماء</h3>
+            <div class="res-name-en">PRIMARY SUITE</div>
+            <p class="res-desc">أجنحة نوم مواجهة للغرب بألواح خشب الجوز، وشرفات مفتوحة على الوادي تستقبل آخر ضوء في اليوم.</p>
+            <ul class="res-specs">
+              <li>إطلالة غربية</li><li>شرفة خاصة</li><li>خشب جوز طبيعي</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="res-card">
+          <img loading="lazy" alt="واجهة فيلا AERIS — أبواب بلوط مفتوحة وأشجار زيتون قديمة" src="https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261127_103236_99475e3a-d4ab-47ca-9945-f4b21aafe62e.065f0039bffc1ab74730bf462418842af5a34e2fbae61f527a125293107a4569.png&amp;w=1024&amp;q=80" />
+          <div class="res-body">
+            <div class="res-tag">The Hills</div>
+            <h3 class="res-name">فيلا التلال</h3>
+            <div class="res-name-en">VILLA AERIS</div>
+            <p class="res-desc">فيلا حجرية على قمة التل بين الكروم وأشجار السرو: فناء داخلي ببركة عاكسة، صالة حديقة بسقف مقبّب، وحدائق مدرّجة تنزل حتى الماء.</p>
+            <ul class="res-specs">
+              <li>حجر وبلوط وزيتون</li><li>فناء ببركة عاكسة</li><li>حدائق مدرّجة</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="res-card">
+          <img loading="lazy" alt="جناح الماء الزجاجي على البحر وقت الغروب" src="https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261127_103116_5b7a60c4-e3a1-4f13-82fc-37c5a6da17fd.afd28714cdcf654ce94fcc08e1f121975f0492bdcc64ee5e22f49a1d8c8ed594.png&amp;w=1024&amp;q=80" />
+          <div class="res-body">
+            <div class="res-tag">The Shore</div>
+            <h3 class="res-name">جناح الماء</h3>
+            <div class="res-name-en">WATER PAVILION</div>
+            <p class="res-desc">جناح زجاجي في نهاية الرصيف الخشبي، صالته من الخشب والكتان ونافذته المربعة تفتح مباشرة على أفق البحر.</p>
+            <ul class="res-specs">
+              <li>زجاج على الماء</li><li>رصيف خاص مضاء</li><li>نافذة بحر مربعة</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="res-card">
+          <img loading="lazy" alt="تراس التاج على قمة البرج — المسبح والجناح الزجاجي وأدوار البرج العليا" src="https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261127_103415_609887b7-dde0-4583-a14b-ba58b7be63c7.449711641320bf42bdb79b0f42f47568b22911a3dcf154028de8af86e34eb3ae.png&amp;w=1024&amp;q=80" />
+          <div class="res-body">
+            <div class="res-tag">Rooftop · Level 52</div>
+            <h3 class="res-name">تراس التاج</h3>
+            <div class="res-name-en">THE CROWN TERRACE</div>
+            <p class="res-desc">تراس السطح الكامل على ارتفاع ٢٣٤ مترًا: مسبح لامتناهٍ، جناح زجاجي، ومساحات استلقاء فوق المدينة كلها.</p>
+            <ul class="res-specs">
+              <li>ارتفاع ٢٣٤ م</li><li>مسبح لامتناهٍ</li><li>جناح زجاجي</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== المرافق ===== -->
+    <section class="page-section alt" id="amenities">
+      <div class="sec-head">
+        <div class="sec-kicker">02 · Amenities</div>
+        <h2 class="sec-title">المرافق</h2>
+        <p class="sec-lede">مرافق مشتركة بين البرج والفيلا والشاطئ، مصممة بنفس الحجر والخشب والزجاج — وكلها تظهر في جولة الغوص بالأعلى.</p>
+      </div>
+      <div class="amen-grid">
+        <article class="amen">
+          <div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 17c2-1.6 4-1.6 6 0s4 1.6 6 0 4-1.6 6 0"/><path d="M2 21c2-1.6 4-1.6 6 0s4 1.6 6 0 4-1.6 6 0"/><path d="M7 13V5a2 2 0 0 1 4 0"/><path d="M13 13V5a2 2 0 0 1 4 0"/></svg></div>
+          <h3>المسبح اللامتناهي</h3><div class="en">Infinity Pool</div>
+          <p>مسبح مُدفّأ بطول ٢٥ مترًا على سطح البرج، يمتد حتى الجناح الزجاجي والمدينة كلها أسفله.</p>
+        </article>
+        <article class="amen">
+          <div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M2 13a2 2 0 0 1 4 0v1h12v-1a2 2 0 0 1 4 0v3a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-3Z"/></svg></div>
+          <h3>صالة السماء</h3><div class="en">Sky Lounge</div>
+          <p>صالة معيشة مزدوجة الإطلالة بأرائك كريمية وطاولة حجرية، ونوافذ جانبية على المدينة وقت الغروب.</p>
+        </article>
+        <article class="amen">
+          <div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 0 4 5.5v14Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></div>
+          <h3>المكتبة</h3><div class="en">The Library</div>
+          <p>أرفف خشب جوز من الأرض إلى السقف وسلّم متحرك وأرائك للقراءة في هدوء الطابق العلوي.</p>
+        </article>
+        <article class="amen">
+          <div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-7"/><path d="M12 15c0-3.5 2.5-6 7-6 0 4.5-2.5 7-7 6Z"/><path d="M12 11c0-3-2-5.5-6-5.5 0 4 2 6 6 5.5Z"/></svg></div>
+          <h3>الفناء والبركة العاكسة</h3><div class="en">The Courtyard</div>
+          <p>قلب الفيلا: بركة عاكسة بأحجار عبور، أشجار زيتون، وأقواس حجرية تظلّل المكان طوال اليوم.</p>
+        </article>
+        <article class="amen">
+          <div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M6 20v-4h4v4"/><path d="M10 16v-4h4v4"/><path d="M14 12V8h4v12"/></svg></div>
+          <h3>الحديقة المدرّجة</h3><div class="en">Terraced Garden</div>
+          <p>درجات حجرية تنزل من الفيلا إلى الماء بين الجهنمية واللافندر وأشجار السرو.</p>
+        </article>
+        <article class="amen">
+          <div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18"/><path d="M5 18v-5l7-6 7 6v5"/><path d="M9.5 18v-4h5v4"/></svg></div>
+          <h3>الرصيف والجناح البحري</h3><div class="en">Jetty &amp; Pavilion</div>
+          <p>رصيف خشبي مضاء بالفوانيس فوق ماء هادئ، ينتهي بجناح زجاجي صالته تفتح على البحر مباشرة.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== المعرض ===== -->
+    <section class="page-section warm" id="gallery">
+      <div class="sec-head">
+        <div class="sec-kicker">03 · Gallery</div>
+        <h2 class="sec-title">المعرض</h2>
+        <p class="sec-lede">لقطات من نفس رحلة الغوص في أعلى الصفحة — من سطح البرج، عبر البنتهاوس والفيلا، حتى نافذة البحر.</p>
+      </div>
+      <div class="gal-grid">
+        <figure class="wide">
+          <img loading="lazy" alt="المسبح اللامتناهي على السطح يمتد حتى الجناح الزجاجي والمدينة بالأسفل" src="https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261127_103409_1673393f-ca7b-43a8-9cc5-d94b67b36524.f72ce73207e157336b216f5620f437129ee5502d0bc4f8f82c28ac20f49ba471.png&amp;w=1024&amp;q=80" />
+          <figcaption>المسبح اللامتناهي<small>Infinity Pool · Level 52</small></figcaption>
+        </figure>
+        <figure>
+          <img loading="lazy" alt="قاعة الطعام — طاولة حجرية طويلة وثريات زجاجية ومدينة الغروب خلف الزجاج" src="https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261127_103346_2f9425fe-8f9f-4fcc-92c8-ff52e32a0fc5.b2d601c7813d50e33abe2983722ed2d3db7855a5495cd29c62c7b30975826580.png&amp;w=1024&amp;q=80" />
+          <figcaption>قاعة الطعام<small>Dining Room</small></figcaption>
+        </figure>
+        <figure>
+          <img loading="lazy" alt="المكتبة — أرفف خشب جوز من الأرض إلى السقف وسلّم متحرك" src="https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261127_103321_c14b5a5c-82b6-48a0-89d6-7f84708e7e04.aa8d0acc27b9dae373c13c542bed30a5aaaa5b69332244d10208d0fc60c47c49.png&amp;w=1024&amp;q=80" />
+          <figcaption>المكتبة<small>The Library</small></figcaption>
+        </figure>
+        <figure>
+          <img loading="lazy" alt="فناء الفيلا — بركة عاكسة وأشجار زيتون وأقواس حجرية" src="https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261127_103203_50a076f1-d8f7-40e4-ab36-0eb82f5fdbc9.116cbbde90a17ede5704100456896343237b0cda7696310feb04d9e04f9975c5.png&amp;w=1024&amp;q=80" />
+          <figcaption>الفناء<small>The Courtyard</small></figcaption>
+        </figure>
+        <figure>
+          <img loading="lazy" alt="الحديقة المدرّجة — درجات حجرية تنزل إلى الماء بين اللافندر والسرو" src="https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261127_103134_58cdac9d-4ee1-404d-9d77-da1eec44a0b5.cfa4454e6b5afeddc7d0ca0f7b2fd783ac703d8846c7531c5803181ab0788e46.png&amp;w=1024&amp;q=80" />
+          <figcaption>الحديقة المدرّجة<small>Terraced Garden</small></figcaption>
+        </figure>
+        <figure class="wide">
+          <img loading="lazy" alt="صالة جناح الماء — سقف خشبي وأرائك كتان ونافذة بحر مربعة" src="https://images.higgs.ai/?default=1&amp;output=webp&amp;url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261127_103107_57e9046f-b610-4bb7-9c04-b3913e47664c.b7fd69581b6795aa6e08d328111a4aa018e06a529704855abd447603fa5b6a41.png&amp;w=1024&amp;q=80" />
+          <figcaption>صالة جناح الماء<small>Pavilion Lounge</small></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ===== التواصل ===== -->
+    <section class="page-section alt" id="contact">
+      <div class="sec-head">
+        <div class="sec-kicker">04 · Contact</div>
+        <h2 class="sec-title">التواصل</h2>
+        <p class="sec-lede">احجز معاينة خاصة للبنتهاوس أو الفيلا، أو اسألنا عن أي سكن — فريق AERIS يرد خلال يوم عمل واحد.</p>
+      </div>
+      <div class="contact-grid">
+        <div class="info-card">
+          <div class="info-row">
+            <span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span>
+            <div><b>العنوان</b><span>برج AERIS، الواجهة البحرية<br />تراس التاج — الطابق ٥٢</span></div>
+          </div>
+          <div class="info-row">
+            <span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9Z"/></svg></span>
+            <div><b>الهاتف</b><span><a href="tel:+10000000052" dir="ltr">+1 (000) 000-0052</a></span></div>
+          </div>
+          <div class="info-row">
+            <span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span>
+            <div><b>البريد الإلكتروني</b><span><a href="mailto:residences@aeris-sky.example" dir="ltr">residences@aeris-sky.example</a></span></div>
+          </div>
+          <div class="info-row">
+            <span class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span>
+            <div><b>ساعات المعاينة</b><span>يوميًا من ٩ صباحًا حتى غروب الشمس<br />المعاينات الخاصة بحجز مسبق</span></div>
+          </div>
+        </div>
+
+        <form class="form-card" id="contactForm">
+          <h3>اطلب معاينة خاصة</h3>
+          <p>املأ البيانات وسيتم فتح تطبيق البريد عندك لإرسال الطلب مباشرة إلى فريق المبيعات.</p>
+          <div class="form-grid">
+            <div class="field">
+              <label for="cfName">الاسم الكامل</label>
+              <input id="cfName" name="name" type="text" autocomplete="name" required placeholder="اسمك" />
+            </div>
+            <div class="field">
+              <label for="cfPhone">رقم الهاتف</label>
+              <input id="cfPhone" name="phone" type="tel" autocomplete="tel" placeholder="+20 …" />
+            </div>
+            <div class="field full">
+              <label for="cfEmail">البريد الإلكتروني</label>
+              <input id="cfEmail" name="email" type="email" autocomplete="email" required placeholder="you@email.com" dir="ltr" style="text-align:left" />
+            </div>
+            <div class="field full">
+              <label for="cfInterest">مهتم بـ</label>
+              <select id="cfInterest" name="interest">
+                <option>بنتهاوس التاج — الطابق ٥٢</option>
+                <option>أجنحة السماء</option>
+                <option>فيلا التلال</option>
+                <option>جناح الماء</option>
+                <option>استفسار عام</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label for="cfMsg">رسالتك</label>
+              <textarea id="cfMsg" name="message" placeholder="اكتب موعد المعاينة المفضل أو أي سؤال…"></textarea>
+            </div>
+          </div>
+          <button class="send-btn" type="submit">إرسال الطلب بالبريد</button>
+        </form>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <div class="brand">AERIS</div>
+      <div class="sub">SKY HOMES</div>
+      <nav>
+        <a href="#residences">السكن</a>
+        <a href="#amenities">المرافق</a>
+        <a href="#gallery">المعرض</a>
+        <a href="#contact">التواصل</a>
+        <a href="#top">العودة لجولة الغوص ↑</a>
+      </nav>
+      <p>© 2026 AERIS Sky Homes — جميع الحقوق محفوظة</p>
+    </footer>
+   </main>
+
+    <script>
+    "use strict";
+    /* ================= data ================= */
+    var PREFIX = "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2F";
+    var PARTS = [
+      "hf_20261127_103446_39e5a1bc-2fa3-48d5-aca2-a97e1a815f3c.c4e94cc146d2bd7587499732b90e3a48c6e6bf4eda81f4b94c1fbc11d1091133",
+      "hf_20261127_103440_b28d0ac0-0910-4f65-b668-d4bead225635.ae3366e27f4bd0f5691e803b2db940b2de607c9ef66debcc00a132d3439c68eb",
+      "hf_20261127_103431_99a9afa1-01cb-4840-aad7-826a42cbdca4.8d2575e36404ef67ab4c740df8fab43a4ab592e17fa60c5f0c61754a92151584",
+      "hf_20261127_103423_26f27d31-ec6d-43d8-9693-74718fc3dc21.c0e8028a5e1a7932c7d5716afd6e325b214bf37e613ee9d7f902fdcbb1804e27",
+      "hf_20261127_103415_609887b7-dde0-4583-a14b-ba58b7be63c7.449711641320bf42bdb79b0f42f47568b22911a3dcf154028de8af86e34eb3ae",
+      "hf_20261127_103409_1673393f-ca7b-43a8-9cc5-d94b67b36524.f72ce73207e157336b216f5620f437129ee5502d0bc4f8f82c28ac20f49ba471",
+      "hf_20261127_102504_9eb4d1f7-b5ce-4c86-b953-9b9d9f4c1b26.0bdd8a1a3b8a34791211c38c9187ba9813ba6709dd31009cb92053db315871e8",
+      "hf_20261127_103401_c60a4fd1-b56c-4e70-b4ec-8f8d10eb5e78.6ba8af55c6b59d1142294bddb1b26efc7ab3b08b08db4339f8a65038553bf88e",
+      "hf_20261127_103353_3d928954-7c51-4e5b-b69c-53a088732844.9291bd559803c3f14e9454d749180306ef620f1a8ecdb260d2c3c201a1647d3f",
+      "hf_20261127_103346_2f9425fe-8f9f-4fcc-92c8-ff52e32a0fc5.b2d601c7813d50e33abe2983722ed2d3db7855a5495cd29c62c7b30975826580",
+      "hf_20261127_103341_d3c9bbae-afb7-4858-9d45-0d2966f5a494.77e889da7fa02ef020ce490799f7c168d77b41a7539742dfbf83355dbeee3329",
+      "hf_20261127_103334_00750ec4-99ed-4b5e-a538-550060a67502.041b258acf4a373dfbe53c5ac44a654dcd80383d29c7939abf345519b40901ad",
+      "hf_20261127_103328_5a5f7ff9-f244-4e6d-9875-728ec5388c05.0cb20612a8c336cb197200088b1c3589f7fb6b522fa6355201a35a5516983d1f",
+      "hf_20261127_103321_c14b5a5c-82b6-48a0-89d6-7f84708e7e04.aa8d0acc27b9dae373c13c542bed30a5aaaa5b69332244d10208d0fc60c47c49",
+      "hf_20261127_103315_e3640c3e-4a2e-4e6f-8254-16efdc1ff463.8716d8af271b7f31ae7de1345b2a7df5c90defc08410746e44b3bab85ce1bab1",
+      "hf_20261127_103307_a41621af-980c-4180-9232-e2fd9e3119e0.ed3c1bda28948abd99586c0602520bb8ad8cb91ae00aa2bba1f0ee631ba086dd",
+      "hf_20261127_103302_3256e3b1-c800-4a6c-95ad-eacaedc5b44b.6156a6d7066f14ce859f11559ab80dda1ee8d3b7ddbda19f96d7a60076e9e765",
+      "hf_20261127_103255_4a21f703-5572-4505-aaba-5ab6333c00d9.27ef53e9b4199e349b17d9325b049ee646599e1fd6fa536185a6e09107a7c32a",
+      "hf_20261127_103249_5386266d-8f7e-4c97-94fc-b062cefcfa59.8faffc69f496e4debdd710671edc619532e9d0ffcf0af30af5cb6d4527b1ad4f",
+      "hf_20261127_103243_ad090375-a654-4851-83b4-b26b90eb27a9.c20bc1fa80f64f1ad336ecccdf5310128a82e4bb437c0e94f17d511bcc4e274f",
+      "hf_20261127_103236_99475e3a-d4ab-47ca-9945-f4b21aafe62e.065f0039bffc1ab74730bf462418842af5a34e2fbae61f527a125293107a4569",
+      "hf_20261127_103223_6002d5b4-d51c-450c-87c1-44d5090bc5d4.9bc66429a612d621eb0c41221100b8027d8db0231bfbf6056d632f6ca8e9207c",
+      "hf_20261127_103216_3b404b5b-581b-417d-a05a-26545aa2f8bb.563cae22dc1bdb146848414e5136f84b815a9878b2091c7c6bc916b8740cb5e0",
+      "hf_20261127_103209_4170fd84-8e5c-47c9-b789-1f2d154d103a.f2e0f08b4230f4dbc7b8fc250295c9d88495baaddfd53a725369554cf5bc02b4",
+      "hf_20261127_103203_50a076f1-d8f7-40e4-ab36-0eb82f5fdbc9.116cbbde90a17ede5704100456896343237b0cda7696310feb04d9e04f9975c5",
+      "hf_20261127_103155_bc51a92b-9f5f-4af0-9fc6-84abfc30e1ca.24a7e1cea248c88bd56419b7619ce1db324349720799128b47a9a1898e0b1fa9",
+      "hf_20261127_103149_9c415bc5-709e-42e1-9ad3-5266a1a14cc6.cec9755c9e7b73f9212092dbbc0716c591380b7ea6d1a1d7aed4cff9d0ad6225",
+      "hf_20261127_103140_fce451c0-31d1-43c6-899f-b186b84224e3.b6b486a4dd3f5e09b0985d77506799e516b8871ada3a991c752678b0677158b7",
+      "hf_20261127_103134_58cdac9d-4ee1-404d-9d77-da1eec44a0b5.cfa4454e6b5afeddc7d0ca0f7b2fd783ac703d8846c7531c5803181ab0788e46",
+      "hf_20261127_103127_bb602cee-b9e9-4d89-9923-d93125f25a0b.75fd6e7123b61ba4f43dd4548837cf87a5461c4262b8e910d0c0fc5a32b55060",
+      "hf_20261127_103116_5b7a60c4-e3a1-4f13-82fc-37c5a6da17fd.afd28714cdcf654ce94fcc08e1f121975f0492bdcc64ee5e22f49a1d8c8ed594",
+      "hf_20261127_103107_57e9046f-b610-4bb7-9c04-b3913e47664c.b7fd69581b6795aa6e08d328111a4aa018e06a529704855abd447603fa5b6a41",
+      "hf_20261127_103100_88dafdaa-1c9d-4ecd-a103-c126598e53c1.64513799efced4d90c8377d5a497ba892f84b488a6851ee64127e6a07b6501ae"
+    ];
+    var QUALITY = { 512: 72, 1024: 80, 2048: 78, 4096: 74 };
+    function urlFor(i, size) { return PREFIX + PARTS[i] + ".png&w=" + size + "&q=" + QUALITY[size]; }
+    /* title, line, height(m) — index 0 = picture 1 */
+    var META = [
+      ["Open Water","The city on the horizon",3],
+      ["The Bay","Skyline at golden hour",14],
+      ["The Waterfront","Riverside promenade",46],
+      ["AERIS Tower","52 floors of sky homes",150],
+      ["The Crown","Rooftop terrace, level 52",234],
+      ["Infinity Pool","Heated, 25 m, level 52",212],
+      ["Pool Pavilion","Sliding glass front",212],
+      ["Sky Lounge","Double-aspect living",212],
+      ["Travertine Portal","Lounge to dining",212],
+      ["Dining Room","A table for twelve",212],
+      ["Bronze Doors","Dining to gallery",212],
+      ["The Gallery","Art corridor",212],
+      ["Library Door","Bronze-edged stone",212],
+      ["The Library","Walnut shelving",212],
+      ["Suite Door","Library to suite",212],
+      ["Primary Suite","West-facing bedroom",212],
+      ["The Balcony","Open to the valley",212],
+      ["The Valley","Hills beyond the river",204],
+      ["The Hills","Vineyards and cypress",168],
+      ["Hilltop Estate","Cypress-lined drive",96],
+      ["Villa Aeris","Stone, oak and olive",44],
+      ["Front Door","Oak, three metres tall",42],
+      ["Entrance Hall","Limestone and iron",42],
+      ["Courtyard Door","Hall to courtyard",42],
+      ["The Courtyard","Reflecting pool",42],
+      ["The Loggia","Jasmine and lantern light",42],
+      ["Garden Salon","Vaulted plaster ceiling",42],
+      ["Garden Doors","Steel and glass",42],
+      ["Terraced Garden","Steps down to the water",30],
+      ["The Jetty","Lantern-lit timber",4],
+      ["Water Pavilion","Glass on the water",3],
+      ["Pavilion Lounge","Timber and linen",3],
+      ["Sea Window","Open to the horizon",3]
+    ];
+    var CHAPTERS = [
+      { label: "01 · The Tower", lines: ["Fall Into", "the Sky"] },
+      { label: "02 · The Hills", lines: ["Follow", "the Light"] },
+      { label: "03 · The Villa", lines: ["Every Door", "Stands Open"] },
+      { label: "04 · The Shore", lines: ["Arrive at", "the Water"] }
+    ];
+    function chapterFor(idx) { var n = idx + 1; return n <= 17 ? 0 : n <= 21 ? 1 : n <= 28 ? 2 : 3; }
+    /* water regions per picture index: [top, halfWidth, widening] or null */
+    var WATER = [];
+    for (var wi = 0; wi < 33; wi++) WATER.push(null);
+    WATER[0] = [0.59, 1.0, 0.0];
+    WATER[1] = [0.675, 1.0, 0.0];
+    WATER[2] = [0.835, 1.0, 0.0];
+    WATER[5] = [0.735, 0.24, 1.05];
+
+    var N = 33;
+    function mod33(n) { return ((n % N) + N) % N; }
+    function ringDist(a, b) { var d = mod33(a - b); return d > 16 ? d - 33 : d; } /* signed shortest a-b */
+
+    /* ================= state ================= */
+    var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var isPhone = (window.matchMedia("(pointer: coarse)").matches && Math.min(window.screen.width, window.screen.height) < 820) || /iPhone|Android.*Mobile/i.test(navigator.userAgent);
+    var T = 4.1;
+    var vel = reducedMotion ? 0 : 0.085;
+    var driftDir = 1;
+    var paused = false;
+    var started = false;
+    var hintGone = false;
+
+    var P = [];
+    for (var pi = 0; pi < N; pi++) P.push({
+      t512: null, t1024: null, tSharp: null, sharpSize: 0,
+      dispTex: null, dispSize: 0, prevTex: null, prevSize: 0, fadeT0: 0,
+      imgBest: null, failed512: false
+    });
+
+    /* ================= canvas / GL ================= */
+    var canvas = document.getElementById("gl");
+    var gl = null;
+    try { gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" }); } catch (e) { gl = null; }
+    var ctx2d = null;
+    if (!gl) ctx2d = canvas.getContext("2d");
+
+    var viewW = 0, viewH = 0, dprUsed = 1;
+    function fitCanvas() {
+      var cw = window.innerWidth, ch = window.innerHeight;
+      var d = Math.min(window.devicePixelRatio || 1, 2);
+      while (d > 0.25 && cw * d * ch * d > 9500000) d -= 0.25;
+      dprUsed = d;
+      viewW = Math.max(1, Math.round(cw * d));
+      viewH = Math.max(1, Math.round(ch * d));
+      canvas.width = viewW; canvas.height = viewH;
+      if (gl) gl.viewport(0, 0, viewW, viewH);
+    }
+    function sharpTier() {
+      if (viewW > 1100 && !isPhone) return 4096;
+      if (viewW > 560) return 2048;
+      return 1024;
+    }
+
+    var VS = "#version 300 es\nlayout(location=0) in vec2 aPos;\nvoid main(){ gl_Position = vec4(aPos, 0.0, 1.0); }";
+    var FS = [
+      "#version 300 es",
+      "precision highp float;",
+      "out vec4 fragColor;",
+      "uniform vec2 uRes;",
+      "uniform float uF;",
+      "uniform float uSide;",
+      "uniform float uTime;",
+      "uniform float uWaterOn;",
+      "uniform sampler2D uT0; uniform sampler2D uT1; uniform sampler2D uT2;",
+      "uniform sampler2D uP0; uniform sampler2D uP1; uniform sampler2D uP2;",
+      "uniform vec3 uMix; uniform vec3 uHasP;",
+      "uniform vec3 uSize; uniform vec3 uPSize;",
+      "uniform vec4 uW0; uniform vec4 uW1; uniform vec4 uW2;",
+      "vec3 sampleSharp(sampler2D t, vec2 uv, float texSize, float dispSide){",
+      "  vec3 c = texture(t, uv, -0.5).rgb;",
+      "  float magnif = dispSide / texSize;",
+      "  if (magnif <= 0.7) return c;",
+      "  float s = clamp(magnif - 0.7, 0.0, 1.4);",
+      "  vec2 ox = vec2(1.0 / texSize, 0.0);",
+      "  vec3 n1 = texture(t, uv + ox.xy, -0.5).rgb;",
+      "  vec3 n2 = texture(t, uv - ox.xy, -0.5).rgb;",
+      "  vec3 n3 = texture(t, uv + ox.yx, -0.5).rgb;",
+      "  vec3 n4 = texture(t, uv - ox.yx, -0.5).rgb;",
+      "  vec3 avg = (n1 + n2 + n3 + n4) * 0.25;",
+      "  vec3 mn = min(c, min(min(n1, n2), min(n3, n4)));",
+      "  vec3 mx = max(c, max(max(n1, n2), max(n3, n4)));",
+      "  return clamp(c + (c - avg) * s, mn, mx);",
+      "}",
+      "vec3 layerColor(sampler2D cur, sampler2D prv, float hasP, float mixv, vec2 uv, vec4 w, float layer, float texSize, float pTexSize, float dispSide){",
+      "  vec2 duv = uv; float glint = 0.0;",
+      "  if (w.w > 0.5 && uWaterOn > 0.5 && uv.y > w.x) {",
+      "    float hw = w.y + w.z * (uv.y - w.x);",
+      "    if (abs(uv.x - 0.5) <= hw) {",
+      "      float r = max(abs(uv.x - 0.5), abs(uv.y - 0.5)) * 2.0;",
+      "      float env = 1.0 - smoothstep(0.88, 1.0, r);",
+      "      if (layer < 1.5) env *= smoothstep(0.5, 0.62, r);",
+      "      env *= smoothstep(w.x, w.x + 0.05, uv.y);",
+      "      float ph = uv.y * 260.0 + uTime * 0.9 + sin(uv.x * 34.0 + uTime * 0.23) * 2.2;",
+      "      duv.x += sin(ph) * (0.55 / dispSide) * env;",
+      "      glint = sin(ph * 1.7 + 1.3) * 0.028 * env;",
+      "    }",
+      "  }",
+      "  vec3 c = sampleSharp(cur, duv, texSize, dispSide);",
+      "  if (hasP > 0.5 && mixv < 1.0) {",
+      "    vec3 pc = sampleSharp(prv, duv, pTexSize, dispSide);",
+      "    c = mix(pc, c, mixv);",
+      "  }",
+      "  return c + glint;",
+      "}",
+      "void main(){",
+      "  vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / uSide;",
+      "  vec3 col = vec3(0.051, 0.078, 0.125);",
+      "  float sc0 = exp2(uF);",
+      "  vec2 uv0 = vec2(0.5 + p.x / sc0, 0.5 - p.y / sc0);",
+      "  col = layerColor(uT0, uP0, uHasP.x, uMix.x, uv0, uW0, 0.0, uSize.x, uPSize.x, uSide * sc0);",
+      "  float sc1 = exp2(uF - 1.0);",
+      "  vec2 uv1 = vec2(0.5 + p.x / sc1, 0.5 - p.y / sc1);",
+      "  if (all(greaterThanEqual(uv1, vec2(0.0))) && all(lessThanEqual(uv1, vec2(1.0)))) {",
+      "    float fade1 = 0.03 * (1.0 - smoothstep(0.72, 1.0, uF));",
+      "    float d1 = min(min(uv1.x, 1.0 - uv1.x), min(uv1.y, 1.0 - uv1.y));",
+      "    float a1 = fade1 < 0.00001 ? 1.0 : smoothstep(0.0, fade1, d1);",
+      "    vec3 c1 = layerColor(uT1, uP1, uHasP.y, uMix.y, uv1, uW1, 1.0, uSize.y, uPSize.y, uSide * sc1);",
+      "    col = mix(col, c1, a1);",
+      "  }",
+      "  float sc2 = exp2(uF - 2.0);",
+      "  vec2 uv2 = vec2(0.5 + p.x / sc2, 0.5 - p.y / sc2);",
+      "  if (all(greaterThanEqual(uv2, vec2(0.0))) && all(lessThanEqual(uv2, vec2(1.0)))) {",
+      "    float d2 = min(min(uv2.x, 1.0 - uv2.x), min(uv2.y, 1.0 - uv2.y));",
+      "    float a2 = smoothstep(0.0, 0.03, d2);",
+      "    vec3 c2 = layerColor(uT2, uP2, uHasP.z, uMix.z, uv2, uW2, 2.0, uSize.z, uPSize.z, uSide * sc2);",
+      "    col = mix(col, c2, a2);",
+      "  }",
+      "  fragColor = vec4(col, 1.0);",
+      "}"
+    ].join("\n");
+
+    var prog = null, U = {};
+    function compileShader(type, src) {
+      var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(s)); return null; }
+      return s;
+    }
+    if (gl) {
+      var vs = compileShader(gl.VERTEX_SHADER, VS);
+      var fs = compileShader(gl.FRAGMENT_SHADER, FS);
+      prog = gl.createProgram();
+      gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(prog)); gl = null; ctx2d = canvas.getContext("2d"); }
+      else {
+        gl.useProgram(prog);
+        var buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        ["uRes","uF","uSide","uTime","uWaterOn","uT0","uT1","uT2","uP0","uP1","uP2","uMix","uHasP","uSize","uPSize","uW0","uW1","uW2"].forEach(function (name) { U[name] = gl.getUniformLocation(prog, name); });
+        gl.uniform1i(U.uT0, 0); gl.uniform1i(U.uT1, 1); gl.uniform1i(U.uT2, 2);
+        gl.uniform1i(U.uP0, 3); gl.uniform1i(U.uP1, 4); gl.uniform1i(U.uP2, 5);
+        gl.clearColor(0.051, 0.078, 0.125, 1);
+      }
+    }
+
+    /* ================= textures ================= */
+    function makeTex() {
+      var t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      return t;
+    }
+    function uploadFull(img) {
+      var t = makeTex();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      return t;
+    }
+    /* pool of 4096 textures: created while the loader is up, handed on between pictures */
+    var pool4096 = [];
+    function allocLargeTex(size) {
+      if (size === 4096 && pool4096.length) { var pt = pool4096.pop(); return pt; }
+      var t = makeTex();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      return t;
+    }
+    function releaseSharp(i) {
+      var p = P[i];
+      if (!p.tSharp) return;
+      if (p.sharpSize === 4096 && pool4096.length < 5) pool4096.push(p.tSharp);
+      else gl.deleteTexture(p.tSharp);
+      p.tSharp = null; p.sharpSize = 0;
+    }
+    if (gl) { for (var qi = 0; qi < 5; qi++) pool4096.push(allocLargeTexRaw()); }
+    function allocLargeTexRaw() {
+      var t = makeTex();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 4096, 4096, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      return t;
+    }
+
+    /* strip-at-a-time uploads for 2048 / 4096 */
+    var uploads = [];
+    function startLargeUpload(i, img, size) {
+      var tex = allocLargeTex(size);
+      var rows = size === 4096 ? 128 : 256;
+      var cv = document.createElement("canvas");
+      cv.width = size; cv.height = rows;
+      uploads.push({ i: i, img: img, size: size, tex: tex, row: 0, rows: rows, cv: cv, cx: cv.getContext("2d") });
+    }
+    function processUploads(frameDtMs) {
+      if (!uploads.length) return;
+      var strips = frameDtMs > 13 ? 2 : 1;
+      for (var u = uploads.length - 1; u >= 0; u--) {
+        var job = uploads[u];
+        for (var s = 0; s < strips && job.row < job.size; s++) {
+          var rows = Math.min(job.rows, job.size - job.row);
+          if (job.cv.height !== rows) job.cv.height = rows;
+          job.cx.drawImage(job.img, 0, job.row, job.size, rows, 0, 0, job.size, rows);
+          gl.bindTexture(gl.TEXTURE_2D, job.tex);
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, job.row, gl.RGBA, gl.UNSIGNED_BYTE, job.cv);
+          job.row += rows;
+        }
+        if (job.row >= job.size) {
+          gl.bindTexture(gl.TEXTURE_2D, job.tex);
+          gl.generateMipmap(gl.TEXTURE_2D);
+          var p = P[job.i];
+          if (p.tSharp && p.tSharp !== job.tex) releaseSharp(job.i);
+          p.tSharp = job.tex; p.sharpSize = job.size;
+          if (!p.imgBest || job.size > (p.imgBest.naturalWidth || 0)) p.imgBest = job.img;
+          uploads.splice(u, 1);
+        }
+      }
+    }
+    function cancelUploadsFor(i) {
+      for (var u = uploads.length - 1; u >= 0; u--) if (uploads[u].i === i) {
+        var job = uploads[u];
+        if (job.size === 4096 && pool4096.length < 5) pool4096.push(job.tex); else gl.deleteTexture(job.tex);
+        uploads.splice(u, 1);
+      }
+    }
+
+    /* ================= image loading ================= */
+    function loadImg(url) {
+      return new Promise(function (res, rej) {
+        var im = new Image();
+        im.crossOrigin = "anonymous";
+        im.onload = function () { res(im); };
+        im.onerror = function () { rej(new Error("img")); };
+        im.src = url;
+      });
+    }
+    /* --- phase 1: all 512s, drives the loader --- */
+    var loaded512 = 0;
+    var loadFill = document.getElementById("loadFill");
+    function note512() {
+      loaded512++;
+      loadFill.style.width = Math.round(loaded512 / N * 100) + "%";
+      if (loaded512 >= N) finishLoading();
+    }
+    function load512(i, retry) {
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (!settled) { settled = true; note512(); }
+      }, 6000);
+      loadImg(urlFor(i, 512)).then(function (img) {
+        clearTimeout(timer);
+        if (gl) P[i].t512 = uploadFull(img);
+        if (!P[i].imgBest) P[i].imgBest = img;
+        if (!settled) { settled = true; note512(); }
+      }).catch(function () {
+        clearTimeout(timer);
+        if (settled) return;
+        if (!retry) { load512(i, true); return; }
+        settled = true; P[i].failed512 = true; note512();
+      });
+    }
+    (function preload512() {
+      /* start in waves of 6; the 512 px files are small (25–40 KB) */
+      var idx = 0;
+      function wave() {
+        if (idx >= N) return;
+        var batch = [];
+        for (var b = 0; b < 6 && idx < N; b++, idx++) batch.push(idx);
+        batch.forEach(function (j) { load512(j, false); });
+        setTimeout(wave, 350);
+      }
+      wave();
+    })();
+
+    var loaderDone = false;
+    function finishLoading() {
+      if (loaderDone) return; loaderDone = true;
+      document.getElementById("loader").classList.add("done");
+      setTimeout(function () { document.body.classList.add("ready"); }, 60);
+      started = true;
+      updateCard(true);
+      setInterval(schedulerTick, 400);
+      schedulerTick();
+    }
+    /* safety: never trap the visitor behind the loader */
+    setTimeout(function () { if (!loaderDone) { loaded512 = N; finishLoading(); } }, 10000);
+
+    /* --- phase 2: resolution scheduler --- */
+    var loading1024 = -1;
+    var sharpLoading = {}; /* idx -> Image */
+    var tierAtLoad = sharpTier();
+    function schedulerTick() {
+      if (!started || !gl) return;
+      var k = mod33(Math.floor(T));
+      var tier = sharpTier();
+      if (tier !== tierAtLoad) { /* canvas class changed: reload sharp at new tier */
+        tierAtLoad = tier;
+        for (var ri = 0; ri < N; ri++) { releaseSharp(ri); cancelUploadsFor(ri); }
+      }
+      var dir = driftDir >= 0 ? 1 : -1;
+      /* drop 1024s beyond thirteen away */
+      for (var di = 0; di < N; di++) {
+        if (P[di].t1024 && Math.abs(ringDist(di, k)) > 13) { gl.deleteTexture(P[di].t1024); P[di].t1024 = null; }
+      }
+      /* release sharp beyond range (3 away, 6 for 2048 tier) */
+      var keepSharp = tier === 2048 ? 6 : 3;
+      for (var si = 0; si < N; si++) {
+        if (P[si].tSharp && Math.abs(ringDist(si, k)) > keepSharp) releaseSharp(si);
+      }
+      /* let go of sharp downloads already more than four behind */
+      Object.keys(sharpLoading).forEach(function (key) {
+        var idx = +key;
+        var along = ringDist(idx, k) * dir; /* >0 ahead in travel direction */
+        if (along < -4) { var im = sharpLoading[idx]; im.onload = null; im.onerror = null; im.src = ""; delete sharpLoading[idx]; }
+      });
+      /* 1024 window: nine ahead, five behind — one at a time, nearest first */
+      if (loading1024 < 0) {
+        var best = -1, bestScore = 1e9;
+        for (var ci = 0; ci < N; ci++) {
+          if (P[ci].t1024) continue;
+          var ahead = mod33(ci - k), behind = mod33(k - ci);
+          if (ahead > 9 && behind > 5) continue;
+          var score = Math.min(ahead, behind) + (behind < ahead ? 0.5 : 0);
+          if (score < bestScore) { bestScore = score; best = ci; }
+        }
+        if (best >= 0) {
+          loading1024 = best;
+          (function (idx) {
+            loadImg(urlFor(idx, 1024)).then(function (img) {
+              if (gl) P[idx].t1024 = uploadFull(img);
+              if (!P[idx].imgBest || (P[idx].imgBest.naturalWidth || 0) < 1024) P[idx].imgBest = img;
+              loading1024 = -1;
+            }).catch(function () { loading1024 = -1; });
+          })(best);
+        }
+      }
+      /* sharp: on-screen picture, next three in travel direction, one behind; max 3 downloads; none while moving fast */
+      if (Math.abs(vel) <= 1.4) {
+        var inflight = Object.keys(sharpLoading).length;
+        var want = [k, mod33(k + dir), mod33(k + 2 * dir), mod33(k + 3 * dir), mod33(k - dir)];
+        for (var wi2 = 0; wi2 < want.length && inflight < 3; wi2++) {
+          var widx = want[wi2];
+          if (P[widx].tSharp && P[widx].sharpSize === tier) continue;
+          if (sharpLoading[widx]) continue;
+          if (uploads.some(function (j) { return j.i === widx; })) continue;
+          (function (idx, t) {
+            var im = new Image(); im.crossOrigin = "anonymous";
+            sharpLoading[idx] = im;
+            im.onload = function () {
+              delete sharpLoading[idx];
+              if (Math.abs(ringDist(idx, mod33(Math.floor(T)))) > 6) return; /* fell too far behind */
+              if (t === 1024) { if (gl) { if (P[idx].tSharp) releaseSharp(idx); P[idx].tSharp = uploadFull(im); P[idx].sharpSize = 1024; } }
+              else if (gl) startLargeUpload(idx, im, t);
+              if (!P[idx].imgBest || (P[idx].imgBest.naturalWidth || 0) < t) P[idx].imgBest = im;
+            };
+            im.onerror = function () { delete sharpLoading[idx]; };
+            im.src = urlFor(idx, t);
+          })(widx, tier);
+          inflight++;
+        }
+      }
+    }
+
+    /* ================= UI refs ================= */
+    var nextCard = document.getElementById("nextCard");
+    var nextThumb = document.getElementById("nextThumb");
+    var nextText = document.getElementById("nextText");
+    var nextTitle = document.getElementById("nextTitle");
+    var nextLine = document.getElementById("nextLine");
+    var hNum = document.getElementById("hNum");
+    var rulerDot = document.getElementById("rulerDot");
+    var scrollHint = document.getElementById("scrollHint");
+    var hlBlock = document.getElementById("headlineBlock");
+    var chapterLabel = document.getElementById("chapterLabel");
+    var hlLine1 = document.getElementById("hlLine1");
+    var hlLine2 = document.getElementById("hlLine2");
+
+    /* ruler ticks: every 10 m from 0 to 240, long + labelled every 60 */
+    (function buildRuler() {
+      var ruler = document.getElementById("ruler");
+      for (var m = 0; m <= 240; m += 10) {
+        var tick = document.createElement("div");
+        tick.className = "tick" + (m % 60 === 0 ? " major" : "");
+        tick.style.bottom = (m / 240 * 100) + "%";
+        ruler.appendChild(tick);
+        if (m % 60 === 0) {
+          var lab = document.createElement("div");
+          lab.className = "tick-label";
+          lab.style.bottom = (m / 240 * 100) + "%";
+          lab.textContent = m + " m";
+          ruler.appendChild(lab);
+        }
+      }
+    })();
+
+    /* scroll hint doubles as the way down to the page sections */
+    scrollHint.addEventListener("click", function () {
+      var target = document.getElementById("residences");
+      if (target) target.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
+    });
+    /* contact form: composes a real email in the visitor's own mail app */
+    var contactForm = document.getElementById("contactForm");
+    if (contactForm) contactForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = document.getElementById("cfName").value.trim();
+      var email = document.getElementById("cfEmail").value.trim();
+      var phone = document.getElementById("cfPhone").value.trim();
+      var interest = document.getElementById("cfInterest").value;
+      var msg = document.getElementById("cfMsg").value.trim();
+      var body = "الاسم: " + name + "\nالبريد: " + email + "\nالهاتف: " + phone + "\nمهتم بـ: " + interest + "\n\n" + msg;
+      window.location.href = "mailto:residences@aeris-sky.example?subject=" +
+        encodeURIComponent("طلب معاينة — " + interest) + "&body=" + encodeURIComponent(body);
+    });
+
+    function hideHint() { if (!hintGone) { hintGone = true; scrollHint.classList.add("gone"); } }
+
+    /* ================= next card ================= */
+    var shownNext = -1;
+    function updateCard(force) {
+      var cur = mod33(Math.floor(T + 0.5));
+      var nxt = mod33(cur + 1);
+      if (nxt === shownNext && !force) return;
+      shownNext = nxt;
+      var apply = function () {
+        nextThumb.src = urlFor(nxt, 512);
+        nextTitle.textContent = META[nxt][0];
+        nextLine.textContent = META[nxt][1];
+        nextCard.setAttribute("aria-label", "Dive to the next view: " + META[nxt][0]);
+        nextText.classList.remove("swap");
+      };
+      if (force) apply();
+      else { nextText.classList.add("swap"); setTimeout(apply, 180); }
+    }
+
+    /* ================= chapter / headline ================= */
+    var curChapter = chapterFor(mod33(Math.floor(T + 0.5)));
+    var hlBusy = false, pendingChapter = -1;
+    function setChapter(ch) {
+      if (ch === curChapter && !hlBusy) return;
+      curChapter = ch;
+      if (hlBusy) { pendingChapter = ch; return; }
+      hlBusy = true;
+      hlBlock.classList.add("is-out");
+      setTimeout(function () {
+        chapterLabel.textContent = CHAPTERS[ch].label;
+        hlLine1.textContent = CHAPTERS[ch].lines[0];
+        hlLine2.textContent = CHAPTERS[ch].lines[1];
+        hlBlock.classList.remove("is-out");
+        hlBlock.classList.add("is-prep");
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            hlBlock.classList.remove("is-prep");
+            hlBlock.classList.add("is-in");
+            setTimeout(function () {
+              hlBlock.classList.remove("is-in");
+              hlBusy = false;
+              if (pendingChapter >= 0 && pendingChapter !== curChapter) { var p = pendingChapter; pendingChapter = -1; setChapter(p); }
+              pendingChapter = -1;
+            }, 860);
+          });
+        });
+      }, 820);
+    }
+
+    /* ================= movement & input ================= */
+    function clampV(v) { return Math.max(-3.2, Math.min(3.2, v)); }
+    function push(v, setDir) {
+      vel = clampV(vel + v);
+      if (setDir) { if (v > 0.001) driftDir = 1; else if (v < -0.001) driftDir = -1; }
+      hideHint();
+    }
+    window.addEventListener("wheel", function (e) {
+      if (window.scrollY > 8) return; /* below the hero, the wheel scrolls the page normally */
+      e.preventDefault();
+      var dy = e.deltaY;
+      if (e.deltaMode === 1) dy *= 16;
+      else if (e.deltaMode === 2) dy *= window.innerHeight;
+      push(Math.max(-240, Math.min(240, dy)) * 0.0022, true);
+    }, { passive: false });
+
+    var dragging = false, lastY = 0;
+    canvas.addEventListener("pointerdown", function (e) {
+      dragging = true; lastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+      document.body.classList.add("dragging");
+      hideHint();
+    });
+    canvas.addEventListener("pointermove", function (e) {
+      if (!dragging) return;
+      var dy = e.clientY - lastY; lastY = e.clientY;
+      vel = clampV(vel + (-dy) * 0.008);
+    });
+    function endDrag() { dragging = false; document.body.classList.remove("dragging"); }
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+
+    window.addEventListener("keydown", function (e) {
+      if (window.scrollY > window.innerHeight * 0.5) return; /* keys belong to the page once scrolled down */
+      if (e.key === "ArrowDown" || e.key === "PageDown") { e.preventDefault(); push(0.9, true); }
+      else if (e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); push(-0.9, true); }
+      else if (e.key === " ") { e.preventDefault(); paused = !paused; hideHint(); }
+    });
+
+    function cardPush() { push(1.5, true); }
+    nextCard.addEventListener("click", cardPush);
+    nextCard.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cardPush(); } });
+
+    /* ================= rendering ================= */
+    function bestTex(i) {
+      var p = P[i];
+      if (p.tSharp) return [p.tSharp, p.sharpSize];
+      if (p.t1024) return [p.t1024, 1024];
+      if (p.t512) return [p.t512, 512];
+      return [null, 0];
+    }
+    var dummyTex = null;
+    function drawGL(now, f) {
+      if (!dummyTex) { dummyTex = makeTex(); gl.bindTexture(gl.TEXTURE_2D, dummyTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([13, 20, 32, 255])); }
+      var k = mod33(Math.floor(T));
+      var side = Math.max(viewW, viewH);
+      var sizes = [], psizes = [], mixes = [], hasps = [];
+      var waters = [];
+      for (var L = 0; L < 3; L++) {
+        var idx = mod33(k + L);
+        var p = P[idx];
+        var bt = bestTex(idx);
+        var tex = bt[0], sz = bt[1];
+        if (tex !== p.dispTex) {
+          if (tex && sz > p.dispSize && p.dispTex) { p.prevTex = p.dispTex; p.prevSize = p.dispSize; p.fadeT0 = now; }
+          else { p.prevTex = null; p.prevSize = 0; }
+          p.dispTex = tex; p.dispSize = sz;
+        }
+        var mixv = 1;
+        if (p.prevTex) {
+          mixv = Math.min(1, (now - p.fadeT0) / 450);
+          if (mixv >= 1) {
+            if (p.prevTex !== p.t512 && p.prevTex !== p.t1024 && p.prevTex !== p.tSharp) gl.deleteTexture(p.prevTex);
+            p.prevTex = null; p.prevSize = 0; mixv = 1;
+          }
+        }
+        gl.activeTexture(gl.TEXTURE0 + L);
+        gl.bindTexture(gl.TEXTURE_2D, tex || dummyTex);
+        gl.activeTexture(gl.TEXTURE3 + L);
+        gl.bindTexture(gl.TEXTURE_2D, p.prevTex || dummyTex);
+        sizes.push(sz || 512); psizes.push(p.prevSize || sz || 512);
+        mixes.push(mixv); hasps.push(p.prevTex ? 1 : 0);
+        var w = WATER[idx];
+        waters.push(w ? [w[0], w[1], w[2], 1] : [0, 0, 0, 0]);
+      }
+      gl.uniform2f(U.uRes, viewW, viewH);
+      gl.uniform1f(U.uF, f);
+      gl.uniform1f(U.uSide, side);
+      gl.uniform1f(U.uTime, now / 1000);
+      gl.uniform1f(U.uWaterOn, reducedMotion ? 0 : 1);
+      gl.uniform3f(U.uMix, mixes[0], mixes[1], mixes[2]);
+      gl.uniform3f(U.uHasP, hasps[0], hasps[1], hasps[2]);
+      gl.uniform3f(U.uSize, sizes[0], sizes[1], sizes[2]);
+      gl.uniform3f(U.uPSize, psizes[0], psizes[1], psizes[2]);
+      gl.uniform4f(U.uW0, waters[0][0], waters[0][1], waters[0][2], waters[0][3]);
+      gl.uniform4f(U.uW1, waters[1][0], waters[1][1], waters[1][2], waters[1][3]);
+      gl.uniform4f(U.uW2, waters[2][0], waters[2][1], waters[2][2], waters[2][3]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    function draw2D(f) {
+      var k = mod33(Math.floor(T));
+      var S = Math.max(viewW, viewH);
+      ctx2d.fillStyle = "#0d1420";
+      ctx2d.fillRect(0, 0, viewW, viewH);
+      for (var L = 2; L >= 0; L--) {
+        var idx = mod33(k + L);
+        var img = P[idx].imgBest;
+        if (!img) continue;
+        var side = S * Math.pow(2, f - L);
+        ctx2d.drawImage(img, (viewW - side) / 2, (viewH - side) / 2, side, side);
+      }
+    }
+
+    var lastNow = performance.now();
+    var lastH = -1;
+    function frame(now) {
+      requestAnimationFrame(frame);
+      var dtMs = now - lastNow; lastNow = now;
+      var dt = Math.min(0.05, Math.max(0.0005, dtMs / 1000));
+      if (gl) processUploads(dtMs);
+      if (started) {
+        var drift = (paused || reducedMotion) ? 0 : 0.085 * driftDir;
+        var rate;
+        if (Math.sign(vel) !== Math.sign(drift)) rate = 1.6;
+        else rate = Math.abs(vel) > Math.abs(drift) ? 1.6 : 0.8;
+        vel += (drift - vel) * (1 - Math.exp(-rate * dt));
+        T += vel * dt;
+      }
+      var f = T - Math.floor(T);
+      if (gl) drawGL(now, f); else if (ctx2d) draw2D(f);
+      /* UI that follows the pictures */
+      if (started) {
+        updateCard(false);
+        var kI = mod33(Math.floor(T));
+        var hA = META[kI][2], hB = META[mod33(kI + 1)][2];
+        var s = f * f * (3 - 2 * f);
+        var h = hA + (hB - hA) * s;
+        var hR = Math.round(h);
+        if (hR !== lastH) { lastH = hR; hNum.textContent = hR; }
+        rulerDot.style.bottom = "calc(" + (h / 240 * 100) + "% - 5.5px)";
+        setChapter(chapterFor(mod33(Math.floor(T + 0.5))));
+      }
+    }
+    fitCanvas();
+    window.addEventListener("resize", fitCanvas);
+    requestAnimationFrame(frame);
+    </script>
+  </body>
+</html>
