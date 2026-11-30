@@ -160,11 +160,22 @@
         pointer-events: none; background: none; border: 0; color: #fff;
         font-family: inherit; transition: opacity .6s ease;
       }
-      .scroll-hint .down-link { pointer-events: auto; cursor: pointer;
+      /* Arabic "explore the sections" link: a standalone pill that always sits
+         in the clear band above the bottom cards, so it can never slide under
+         the NEXT card or the height card at any width. */
+      .down-link {
+        position: absolute; z-index: 11; left: 50%;
+        transform: translateX(-50%);
+        bottom: calc(clamp(26px, 5.4vh, 56px) + 122px);
         font-family: "IBM Plex Sans Arabic", "Poppins", sans-serif;
         font-size: 13px; font-weight: 600; color: #e9c88f; letter-spacing: 0;
-        border-bottom: 1px solid rgba(233,200,143,.55); padding-bottom: 3px;
+        text-decoration: none; white-space: nowrap; cursor: pointer;
+        background: rgba(10,17,29,.78);
+        border: 1px solid rgba(233,200,143,.55); border-radius: 999px;
+        padding: 9px 18px;
+        box-shadow: 0 12px 30px -12px rgba(0,0,0,.5);
       }
+      .down-link:hover { background: rgba(10,17,29,.94); border-color: #e9c88f; }
       .scroll-hint.gone { opacity: 1; }
       .scroll-hint.gone .mouse, .scroll-hint.gone .hint-text { opacity: 0; transition: opacity .6s ease; }
       .mouse {
@@ -373,12 +384,7 @@
       }
       /* ---------- small screens ---------- */
       @media (max-width: 980px) {
-        .scroll-hint .mouse, .scroll-hint .hint-text { display: none; }
-        .scroll-hint { bottom: 108px; }
-        .scroll-hint .down-link {
-          background: rgba(10,17,29,.72); padding: 9px 16px; border-radius: 999px;
-          border: 1px solid rgba(233,200,143,.5);
-        }
+        .scroll-hint { display: none; }
       }
       @media (max-width: 760px) {
         .nav-side, .ruler { display: none; }
@@ -394,6 +400,9 @@
         .next-title, .next-line { overflow: hidden; text-overflow: ellipsis; }
         .card-height { padding: 10px 14px; }
         .h-value { font-size: 26px; }
+        /* free band on mobile: cards end 92px above the bottom, the headline
+           starts 150px above it — the pill sits between them, touching neither */
+        .down-link { bottom: 104px; }
       }
       @media (prefers-reduced-motion: reduce) {
         .mouse .dot { animation: none; }
@@ -459,8 +468,8 @@
     <button type="button" class="scroll-hint ui dly-4" id="scrollHint" aria-label="انزل إلى أقسام الصفحة: السكن والمرافق والمعرض والتواصل">
       <span class="mouse"><span class="dot"></span></span>
       <span class="hint-text">SCROLL TO DIVE IN</span>
-      <span class="down-link">أو انزل لاستكشاف كل الأقسام ↓</span>
     </button>
+    <a class="down-link" href="#residences">أو انزل لاستكشاف كل الأقسام ↓</a>
    </section>
 
     <div class="loader" id="loader">
